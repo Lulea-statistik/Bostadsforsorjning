@@ -25,7 +25,10 @@ for(const key of specialKeys){
     assert.equal(series[key][i].national_completed,series.special[i].components[key].national_completed);
   }
 }
-assert.equal(new Set(specialKeys.map(localColor)).size,3);
+assert.deepEqual(['total','multi','small'].map(localColor),['#8b0820','#d97706','#4d7c0f']);
+assert.deepEqual(specialKeys.map(localColor),['#b63d51','#6d5493','#d99b26']);
+assert.equal(new Set(['total','multi','small',...specialKeys].map(localColor)).size,6);
+assert.ok(!['total','multi','small',...specialKeys].map(localColor).includes('#316c80'));
 const bad=structuredClone(data);
 bad.series.special_student[0].completed+=1;
 assert.throws(()=>loadSeries(bad),/delserie/);
