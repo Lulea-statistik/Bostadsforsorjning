@@ -1,0 +1,27 @@
+name: Test housing chart
+on:
+  pull_request:
+    paths:
+      - docs/housing-pilot.js
+      - docs/index.html
+      - tests/test_housing_chart.cjs
+      - .github/workflows/test-housing-chart.yml
+  push:
+    branches: [main]
+    paths:
+      - docs/housing-pilot.js
+      - docs/index.html
+      - tests/test_housing_chart.cjs
+      - .github/workflows/test-housing-chart.yml
+permissions:
+  contents: read
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/housing-pilot.js
+      - run: node tests/test_housing_chart.cjs
