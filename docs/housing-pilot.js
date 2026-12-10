@@ -11,8 +11,9 @@
   }
   const specialTypes=[{key:'special_other',label:'Övriga specialbostäder',color:'#b63d51'},{key:'special_student',label:'Studentbostäder',color:'#6d5493'},{key:'special_elderly',label:'Specialbostäder för äldre och funktionshindrade',color:'#d99b26'}];
   const typeNames={multi:'Flerbostadshus exklusive specialbostäder',small:'Småhus',special:'Specialbostäder',total:'Samtliga hustyper',...Object.fromEntries(specialTypes.map(t=>[t.key,t.label]))};
+  const baseTypeColors={total:'#8b0820',multi:'#d97706',small:'#4d7c0f'};
   function localColor(type){
-    return specialTypes.find(t=>t.key===type)?.color??'#b63d51';
+    return specialTypes.find(t=>t.key===type)?.color??baseTypeColors[type]??'#8b0820';
   }
   function validRows(values){
     return Array.isArray(values) && values.length>0 && !values.some((r,i)=>
