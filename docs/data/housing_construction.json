@@ -2,7 +2,7 @@
   "municipality": "2580",
   "name": "Luleå",
   "source_url": "https://api.scb.se/OV0104/v1/doris/sv/ssd/BO/BO0101/BO0101C/LagenhetNyKv26",
-  "updated_at_utc": "2026-12-10T14:18:54+00:00",
+  "updated_at_utc": "2026-12-10T14:27:14+00:00",
   "measure_labels": {
     "started": "påbörjade lägenheter i nybyggda hus",
     "completed": "färdigställda lägenheter i nybyggda hus"
@@ -658,6 +658,934 @@
         "through_quarter": 3,
         "national_completed": 3853
       }
+    ],
+    "special_other": [
+      {
+        "year": 2007,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 37
+      },
+      {
+        "year": 2008,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 23
+      },
+      {
+        "year": 2009,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 52
+      },
+      {
+        "year": 2010,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 37
+      },
+      {
+        "year": 2011,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 125
+      },
+      {
+        "year": 2012,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 404
+      },
+      {
+        "year": 2013,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 245
+      },
+      {
+        "year": 2014,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 428
+      },
+      {
+        "year": 2015,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 292
+      },
+      {
+        "year": 2016,
+        "started": 7,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 953
+      },
+      {
+        "year": 2017,
+        "started": 0,
+        "completed": 7,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 882
+      },
+      {
+        "year": 2018,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 749
+      },
+      {
+        "year": 2019,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 626
+      },
+      {
+        "year": 2020,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1118
+      },
+      {
+        "year": 2021,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1025
+      },
+      {
+        "year": 2022,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 810
+      },
+      {
+        "year": 2023,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 828
+      },
+      {
+        "year": 2024,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1394
+      },
+      {
+        "year": 2025,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1607
+      },
+      {
+        "year": 2026,
+        "started": 0,
+        "completed": 0,
+        "partial": true,
+        "through_quarter": 3,
+        "national_completed": 345
+      }
+    ],
+    "special_student": [
+      {
+        "year": 2007,
+        "started": 0,
+        "completed": 104,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 909
+      },
+      {
+        "year": 2008,
+        "started": 0,
+        "completed": 104,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1614
+      },
+      {
+        "year": 2009,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1172
+      },
+      {
+        "year": 2010,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 125
+      },
+      {
+        "year": 2011,
+        "started": 130,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 134
+      },
+      {
+        "year": 2012,
+        "started": 65,
+        "completed": 195,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 352
+      },
+      {
+        "year": 2013,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 845
+      },
+      {
+        "year": 2014,
+        "started": 201,
+        "completed": 201,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1361
+      },
+      {
+        "year": 2015,
+        "started": 291,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2099
+      },
+      {
+        "year": 2016,
+        "started": 0,
+        "completed": 166,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 3487
+      },
+      {
+        "year": 2017,
+        "started": 0,
+        "completed": 125,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2350
+      },
+      {
+        "year": 2018,
+        "started": 199,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2388
+      },
+      {
+        "year": 2019,
+        "started": 104,
+        "completed": 199,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 3110
+      },
+      {
+        "year": 2020,
+        "started": 0,
+        "completed": 104,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1614
+      },
+      {
+        "year": 2021,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2966
+      },
+      {
+        "year": 2022,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 3301
+      },
+      {
+        "year": 2023,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2960
+      },
+      {
+        "year": 2024,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2069
+      },
+      {
+        "year": 2025,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1034
+      },
+      {
+        "year": 2026,
+        "started": 0,
+        "completed": 0,
+        "partial": true,
+        "through_quarter": 3,
+        "national_completed": 742
+      }
+    ],
+    "special_elderly": [
+      {
+        "year": 2007,
+        "started": 0,
+        "completed": 55,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 863
+      },
+      {
+        "year": 2008,
+        "started": 6,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1109
+      },
+      {
+        "year": 2009,
+        "started": 0,
+        "completed": 6,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 822
+      },
+      {
+        "year": 2010,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1023
+      },
+      {
+        "year": 2011,
+        "started": 2,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1004
+      },
+      {
+        "year": 2012,
+        "started": 14,
+        "completed": 2,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1008
+      },
+      {
+        "year": 2013,
+        "started": 0,
+        "completed": 14,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1721
+      },
+      {
+        "year": 2014,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1536
+      },
+      {
+        "year": 2015,
+        "started": 94,
+        "completed": 14,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1451
+      },
+      {
+        "year": 2016,
+        "started": 134,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1856
+      },
+      {
+        "year": 2017,
+        "started": 7,
+        "completed": 80,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1933
+      },
+      {
+        "year": 2018,
+        "started": 167,
+        "completed": 14,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1420
+      },
+      {
+        "year": 2019,
+        "started": 0,
+        "completed": 150,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2682
+      },
+      {
+        "year": 2020,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2876
+      },
+      {
+        "year": 2021,
+        "started": 0,
+        "completed": 144,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2983
+      },
+      {
+        "year": 2022,
+        "started": 0,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2423
+      },
+      {
+        "year": 2023,
+        "started": 7,
+        "completed": 0,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 2383
+      },
+      {
+        "year": 2024,
+        "started": 7,
+        "completed": 7,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1752
+      },
+      {
+        "year": 2025,
+        "started": 14,
+        "completed": 7,
+        "partial": false,
+        "through_quarter": 4,
+        "national_completed": 1504
+      },
+      {
+        "year": 2026,
+        "started": 0,
+        "completed": 0,
+        "partial": true,
+        "through_quarter": 3,
+        "national_completed": 1186
+      }
+    ],
+    "special": [
+      {
+        "year": 2007,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 159,
+        "national_completed": 1809,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 37
+          },
+          "special_student": {
+            "completed": 104,
+            "national_completed": 909
+          },
+          "special_elderly": {
+            "completed": 55,
+            "national_completed": 863
+          }
+        }
+      },
+      {
+        "year": 2008,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 6,
+        "completed": 104,
+        "national_completed": 2746,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 23
+          },
+          "special_student": {
+            "completed": 104,
+            "national_completed": 1614
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 1109
+          }
+        }
+      },
+      {
+        "year": 2009,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 6,
+        "national_completed": 2046,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 52
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 1172
+          },
+          "special_elderly": {
+            "completed": 6,
+            "national_completed": 822
+          }
+        }
+      },
+      {
+        "year": 2010,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 0,
+        "national_completed": 1185,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 37
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 125
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 1023
+          }
+        }
+      },
+      {
+        "year": 2011,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 132,
+        "completed": 0,
+        "national_completed": 1263,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 125
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 134
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 1004
+          }
+        }
+      },
+      {
+        "year": 2012,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 79,
+        "completed": 197,
+        "national_completed": 1764,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 404
+          },
+          "special_student": {
+            "completed": 195,
+            "national_completed": 352
+          },
+          "special_elderly": {
+            "completed": 2,
+            "national_completed": 1008
+          }
+        }
+      },
+      {
+        "year": 2013,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 14,
+        "national_completed": 2811,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 245
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 845
+          },
+          "special_elderly": {
+            "completed": 14,
+            "national_completed": 1721
+          }
+        }
+      },
+      {
+        "year": 2014,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 201,
+        "completed": 201,
+        "national_completed": 3325,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 428
+          },
+          "special_student": {
+            "completed": 201,
+            "national_completed": 1361
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 1536
+          }
+        }
+      },
+      {
+        "year": 2015,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 385,
+        "completed": 14,
+        "national_completed": 3842,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 292
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 2099
+          },
+          "special_elderly": {
+            "completed": 14,
+            "national_completed": 1451
+          }
+        }
+      },
+      {
+        "year": 2016,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 141,
+        "completed": 166,
+        "national_completed": 6296,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 953
+          },
+          "special_student": {
+            "completed": 166,
+            "national_completed": 3487
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 1856
+          }
+        }
+      },
+      {
+        "year": 2017,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 7,
+        "completed": 212,
+        "national_completed": 5165,
+        "components": {
+          "special_other": {
+            "completed": 7,
+            "national_completed": 882
+          },
+          "special_student": {
+            "completed": 125,
+            "national_completed": 2350
+          },
+          "special_elderly": {
+            "completed": 80,
+            "national_completed": 1933
+          }
+        }
+      },
+      {
+        "year": 2018,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 366,
+        "completed": 14,
+        "national_completed": 4557,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 749
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 2388
+          },
+          "special_elderly": {
+            "completed": 14,
+            "national_completed": 1420
+          }
+        }
+      },
+      {
+        "year": 2019,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 104,
+        "completed": 349,
+        "national_completed": 6418,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 626
+          },
+          "special_student": {
+            "completed": 199,
+            "national_completed": 3110
+          },
+          "special_elderly": {
+            "completed": 150,
+            "national_completed": 2682
+          }
+        }
+      },
+      {
+        "year": 2020,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 104,
+        "national_completed": 5608,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 1118
+          },
+          "special_student": {
+            "completed": 104,
+            "national_completed": 1614
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 2876
+          }
+        }
+      },
+      {
+        "year": 2021,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 144,
+        "national_completed": 6974,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 1025
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 2966
+          },
+          "special_elderly": {
+            "completed": 144,
+            "national_completed": 2983
+          }
+        }
+      },
+      {
+        "year": 2022,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 0,
+        "completed": 0,
+        "national_completed": 6534,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 810
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 3301
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 2423
+          }
+        }
+      },
+      {
+        "year": 2023,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 7,
+        "completed": 0,
+        "national_completed": 6171,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 828
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 2960
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 2383
+          }
+        }
+      },
+      {
+        "year": 2024,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 7,
+        "completed": 7,
+        "national_completed": 5215,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 1394
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 2069
+          },
+          "special_elderly": {
+            "completed": 7,
+            "national_completed": 1752
+          }
+        }
+      },
+      {
+        "year": 2025,
+        "through_quarter": 4,
+        "partial": false,
+        "started": 14,
+        "completed": 7,
+        "national_completed": 4145,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 1607
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 1034
+          },
+          "special_elderly": {
+            "completed": 7,
+            "national_completed": 1504
+          }
+        }
+      },
+      {
+        "year": 2026,
+        "through_quarter": 3,
+        "partial": true,
+        "started": 0,
+        "completed": 0,
+        "national_completed": 2273,
+        "components": {
+          "special_other": {
+            "completed": 0,
+            "national_completed": 345
+          },
+          "special_student": {
+            "completed": 0,
+            "national_completed": 742
+          },
+          "special_elderly": {
+            "completed": 0,
+            "national_completed": 1186
+          }
+        }
+      }
     ]
   },
   "building_types": {
@@ -672,6 +1600,18 @@
     "small": {
       "code": "1",
       "label": "Småhus"
+    },
+    "special_other": {
+      "code": "3",
+      "label": "Övriga specialbostäder"
+    },
+    "special_student": {
+      "code": "4",
+      "label": "Studentbostäder"
+    },
+    "special_elderly": {
+      "code": "5",
+      "label": "Specialbostäder för äldre och funktionshindrade"
     }
   }
 }
