@@ -20,7 +20,7 @@
       "unit": "Lägenheter per år",
       "provider": "SCB",
       "pages": "15, 23",
-      "definition": "Antal färdigställda lägenheter i nybyggda hus, Luleå kommun med riket som jämförelse. Valbar hustyp: flerbostadshus exklusive specialbostäder, småhus eller samtliga hustyper. Kvartalsvärden summerade per år; sista året kan vara ett delår.",
+      "definition": "Antal färdigställda lägenheter i nybyggda hus, Luleå kommun med riket som jämförelse. Valbar hustyp: flerbostadshus exklusive specialbostäder, småhus, specialbostäder (övriga, studentbostäder samt äldre och funktionshindrade) eller samtliga hustyper. Kvartalsvärden summerade per år; sista året kan vara ett delår.",
       "value": null
     },
     {

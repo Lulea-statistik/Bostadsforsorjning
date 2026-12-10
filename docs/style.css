@@ -83,3 +83,5 @@ main.wrap>.page{width:100%;min-width:0}
 .housing-national{border-color:#316c80}
 
 .housing-type-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.housing-type-controls button{font:inherit;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer}.housing-type-controls button[aria-pressed="true"]{background:#8b0820;color:white;border-color:#8b0820;font-weight:600}.housing-type-controls button:disabled{opacity:.5;cursor:default}.housing-type-controls button:focus-visible{outline:2px solid #316c80;outline-offset:3px}
+
+#housing-table-head th{white-space:normal;vertical-align:bottom}
