@@ -28,6 +28,8 @@ jobs:
           python-version: "3.12"
       - name: Testa kvartalsimport och delarsmarkering
         run: python -m unittest discover -s tests -p "test_*.py"
+      - name: Kontrollera diagrammets JavaScript
+        run: node --check docs/housing-pilot.js
       - name: Hamta och kontrollera SCB-data
         run: python scripts/update_housing_construction.py
       - name: Publicera vid forandring
