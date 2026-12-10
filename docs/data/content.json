@@ -15,12 +15,12 @@
     },
     {
       "id": 2,
-      "name": "Bostadsbyggande – påbörjade och färdigställda",
+      "name": "Färdigställda lägenheter",
       "topic": "Bostadsbyggande",
       "unit": "Lägenheter per år",
       "provider": "SCB",
       "pages": "15, 23",
-      "definition": "Antal påbörjade och färdigställda lägenheter i nybyggda hus, Luleå kommun. Kvartalsvärden summerade per år; sista året kan vara ett delår.",
+      "definition": "Antal färdigställda lägenheter i nybyggda hus, Luleå kommun med riket som jämförelse. Kvartalsvärden summerade per år; sista året kan vara ett delår.",
       "value": null
     },
     {

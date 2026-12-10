@@ -78,3 +78,6 @@ main.wrap>.page{width:100%;min-width:0}
 .rent-mean{border-color:#316c80}
 .rent-median{border-color:#b63d51}
 #rent-data-area .population-data-table{min-width:0}
+
+.housing-local{height:13px;width:13px;background:#b63d51;border:0}
+.housing-national{border-color:#316c80}
