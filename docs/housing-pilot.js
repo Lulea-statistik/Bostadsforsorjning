@@ -1,5 +1,18 @@
 'use strict';
 (() => {
+  function yearOptions(first, latest){
+    const fixed=[...new Set([first,2010,2015,2020,2025])].filter(y=>y>=first&&y<=latest)
+      .map(y=>({value:String(y),label:String(y),start:y}));
+    if(latest-first>=9)fixed.push({value:'last10',label:(latest-9)+' (10 år)',start:latest-9});
+    return fixed.sort((a,b)=>a.start-b.start);
+  }
+  function selectedStart(value, latest){
+    return value==='last10'?latest-9:Number(value);
+  }
+  if(typeof module!=='undefined'&&module.exports){
+    module.exports={yearOptions,selectedStart};
+    return;
+  }
   const tbody = document.getElementById('indicators');
   const detail = document.getElementById('housing-detail');
   if (!tbody || !detail) return;
@@ -51,10 +64,12 @@
     }
   }
   function draw() {
-    const visible = rows.filter(r => r.year >= Number(yearSelect.value));
+    const visible = rows.filter(r => r.year >= selectedStart(yearSelect.value,rows.at(-1)?.year));
     chart.replaceChildren();
     if (visible.length === 0) return;
-    const W=900,H=340,left=78,right=88,top=43,bottom=52;
+    const isSpecial=activeType==='special';
+    const W=900,H=isSpecial?384:340,left=78,right=88,top=isSpecial?87:43,bottom=52;
+    chart.setAttribute('viewBox','0 0 '+W+' '+H);
     const plotW=W-left-right, plotH=H-top-bottom;
     const hasNational=visible.every(r=>Number.isInteger(r.national_completed));
     // Both axes start at zero. Independent rounded maxima; no normalization.
@@ -68,8 +83,23 @@
     const x=i=>left+(i+0.5)*plotW/visible.length;
     const y=(value,max)=>H-bottom-value/max*plotH;
     const width=Math.min(48,plotW/visible.length*0.62);
-    chart.append(svgEl('text',{x:left,y:20,'text-anchor':'start','font-weight':'bold'},'Luleå · antal'));
-    if(hasNational)chart.append(svgEl('text',{x:W-right,y:20,'text-anchor':'end','font-weight':'bold'},'Riket · antal'));
+    // Legend is part of the SVG, above the plotting area, never over the data.
+    const legendText=(x,y,text,attrs={})=>chart.append(svgEl('text',{x,y,...attrs},text));
+    if(!isSpecial)chart.append(svgEl('rect',{x:left,y:12,width:12,height:12,fill:colors.local}));
+    legendText(isSpecial?left:left+19,22,'Luleå (vänster axel)',{'font-weight':'bold'});
+    if(hasNational){
+      chart.append(svgEl('line',{x1:W-right-142,y1:18,x2:W-right-122,y2:18,stroke:colors.national,'stroke-width':3}));
+      legendText(W-right,22,'Riket (höger axel)',{'text-anchor':'end','font-weight':'bold'});
+    }
+    if(isSpecial){
+      const positions=[[left,43],[left+218,43],[left,63]];
+      specialTypes.forEach((t,i)=>{
+        const [lx,ly]=positions[i];
+        chart.append(svgEl('rect',{x:lx,y:ly-10,width:12,height:12,fill:t.color}));
+        legendText(lx+18,ly,t.label);
+      });
+      if(hasNational)legendText(W-right,43,'Samtliga specialbostäder',{'text-anchor':'end'});
+    }
     for(let k=0;k<=4;k++){
       const yy=y(k/4,1);
       chart.append(svgEl('line',{x1:left,y1:yy,x2:W-right,y2:yy,stroke:'#d7dee6','stroke-dasharray':k===0?'none':'3 5'}));
@@ -154,28 +184,6 @@
       (r.partial&&i!==values.length-1));
   }
   function updateLegendAndHeaders(type){
-    const legend=document.getElementById('housing-legend');
-    legend.replaceChildren();
-    function item(label, color, line=false){
-      const span=document.createElement('span');
-      if(color){
-        const swatch=document.createElement('i');
-        swatch.className=line?'housing-color housing-national':'housing-color housing-local';
-        if(!line)swatch.style.backgroundColor=color;
-        swatch.setAttribute('aria-hidden','true');
-        span.append(swatch);
-      }
-      span.append(document.createTextNode(label));
-      legend.append(span);
-    }
-    if(type==='special'){
-      for(const t of specialTypes)item('Luleå – '+t.label,t.color);
-      item('Riket – alla tre specialbostadstyper (höger axel)',colors.national,true);
-    }else{
-      item('Luleå (vänster axel)',colors.local);
-      item('Riket (höger axel)',colors.national,true);
-    }
-    item('Transparent stapel och streckad linje = delår');
     const head=document.getElementById('housing-table-head');
     head.replaceChildren();
     const columns=type==='special'
@@ -207,10 +215,10 @@
     note.textContent=latest.partial
       ? '* '+latest.year+' omfattar bara K1–K'+latest.through_quarter+' (hittills i år), inte ett helår. Transparent stapel och streckad linje markerar delåret. Värdena är inte uppräknade till helår och ska inte jämföras rakt av med föregående helår.'
       : 'Samtliga år är fullständiga kalenderår (K1–K4).';
-    const starts=[rows[0].year,2010,2015,2020,2025].filter((y,i,all)=>y<=latest.year&&all.indexOf(y)===i&&y>=rows[0].year);
+    const starts=yearOptions(rows[0].year,latest.year);
     yearSelect.replaceChildren();
-    starts.forEach(year=>{const option=document.createElement('option');option.value=String(year);option.textContent=String(year);yearSelect.append(option)});
-    yearSelect.value=starts.includes(Number(previousStart))?previousStart:String(starts.find(x=>x===2010)??starts[0]);
+    starts.forEach(entry=>{const option=document.createElement('option');option.value=entry.value;option.textContent=entry.label;yearSelect.append(option)});
+    yearSelect.value=starts.some(entry=>entry.value===previousStart)?previousStart:(starts.find(entry=>entry.value==='2010')??starts[0]).value;
     const target=document.getElementById('housing-rows');
     target.replaceChildren();
     [...rows].reverse().forEach(r=>{
