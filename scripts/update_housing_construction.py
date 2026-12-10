@@ -54,7 +54,11 @@ def select_total(variable):
 BUILDING_LABELS = {
     "multi": "Flerbostadshus exklusive specialbostäder",
     "small": "Småhus",
+    "special_other": "Övriga specialbostäder",
+    "special_student": "Studentbostäder",
+    "special_elderly": "Specialbostäder för äldre och funktionshindrade",
 }
+SPECIAL_KEYS = ("special_other", "special_student", "special_elderly")
 
 def building_types(variable):
     selections = {"total": select_total(variable)}
@@ -179,6 +183,21 @@ def combine_regions(local, national):
         row["national_completed"] = other["completed"]
     return rows
 
+def combine_special(series):
+    """Sum the three directly queried, mutually exclusive SCB categories."""
+    components = [series[key] for key in SPECIAL_KEYS]
+    periods = lambda rows: [(r["year"], r["through_quarter"], r["partial"]) for r in rows]
+    if not components[0] or any(periods(rows) != periods(components[0]) for rows in components[1:]):
+        raise ValueError("Special housing categories have different period coverage")
+    result = []
+    for group in zip(*components):
+        row = {key: group[0][key] for key in ("year", "through_quarter", "partial")}
+        row.update({metric: sum(r[metric] for r in group) for metric in ("started", "completed", "national_completed")})
+        row["components"] = {key: {"completed": item["completed"], "national_completed": item["national_completed"]}
+                             for key, item in zip(SPECIAL_KEYS, group)}
+        result.append(row)
+    return result
+
 def main():
     meta = request()
     variables = {v["code"]: v for v in meta["variables"]}
@@ -228,9 +247,19 @@ def main():
             raise ValueError("Building types have different quarter coverage")
         if set(total) != set(variables["Tid"]["values"]):
             raise ValueError("Incomplete metadata quarter coverage")
+        components = [quarter_series[key][region_idx] for key in SPECIAL_KEYS]
+        if any(set(values) != set(total) for values in components):
+            raise ValueError("Special housing quarter coverage differs from total")
+        residuals = []
         for quarter in total:
-            if multi[quarter]["completed"] + small[quarter]["completed"] > total[quarter]["completed"]:
+            summed = multi[quarter]["completed"] + small[quarter]["completed"] + sum(values[quarter]["completed"] for values in components)
+            if summed > total[quarter]["completed"]:
                 raise ValueError(f"Building type subtotals exceed total: {quarter}")
+            if summed != total[quarter]["completed"]:
+                residuals.append((quarter, total[quarter]["completed"] - summed))
+        print(f"Region index {region_idx}: quarters with remaining unallocated housing completions: {len(residuals)}; examples {residuals[:5]}")
+    series["special"] = combine_special(series)
+    print(f"Special housing total: latest {series['special'][-1]}")
     data = series["total"]
     payload = {"municipality": "2580", "name": "Luleå", "source_url": API,
                "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),

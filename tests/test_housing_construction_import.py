@@ -80,11 +80,26 @@ class HousingTests(unittest.TestCase):
         self.assertEqual(h.convert(self.meta,response,region=None)["2025K1"]["completed"],20)
 
     def test_building_types_use_exact_metadata_labels(self):
-        variable = {"values":["T","A","B","C"],"valueTexts":["Totalt","Småhus","Flerbostadshus exklusive specialbostäder","Specialbostäder"]}
-        self.assertEqual(h.building_types(variable), {"total":"T","small":"A","multi":"B"})
+        variable = {"values":["T","A","B","C","D","E"],"valueTexts":["Totalt","Småhus","Flerbostadshus exklusive specialbostäder","övriga specialbostäder","studentbostäder","specialbostäder för äldre och funktionshindrade"]}
+        self.assertEqual(h.building_types(variable), {"total":"T","small":"A","multi":"B","special_other":"C","special_student":"D","special_elderly":"E"})
         variable["valueTexts"][2] = "Flerbostadshus inklusive specialbostäder"
         with self.assertRaisesRegex(ValueError, "No unique SCB building type"):
             h.building_types(variable)
+
+    def test_special_housing_sum_and_coverage(self):
+        series = {}
+        for i, key in enumerate(h.SPECIAL_KEYS):
+            series[key] = [{"year":2026, "through_quarter":3, "partial":True, "started":0,
+                            "completed":i, "national_completed":10*i}]
+        row = h.combine_special(series)[0]
+        self.assertEqual(row["completed"],3)
+        self.assertEqual(row["national_completed"],30)
+        self.assertEqual(row["components"]["special_other"]["completed"],0)
+        self.assertEqual(row["components"]["special_elderly"]["national_completed"],20)
+        self.assertTrue(row["partial"])
+        series["special_student"][0]["through_quarter"] = 2
+        with self.assertRaisesRegex(ValueError,"different period coverage"):
+            h.combine_special(series)
 
     def test_selected_building_type_is_checked(self):
         for row in self.result["data"]:

@@ -12,7 +12,8 @@
   let rows = [];
   let activeType = 'total';
   let series = {};
-  const typeNames = {multi:'Flerbostadshus exklusive specialbostäder',small:'Småhus',total:'Samtliga hustyper'};
+  const typeNames = {multi:'Flerbostadshus exklusive specialbostäder',small:'Småhus',special:'Specialbostäder',total:'Samtliga hustyper'};
+  const specialTypes=[{key:'special_other',label:'Övriga specialbostäder',color:'#b63d51'},{key:'special_student',label:'Studentbostäder',color:'#6d5493'},{key:'special_elderly',label:'Specialbostäder för äldre och funktionshindrade',color:'#d99b26'}];
   const typeButtons = [...detail.querySelectorAll('[data-housing-type]')];
   let opener = null;
   const indicatorName = 'Färdigställda lägenheter';
@@ -79,10 +80,24 @@
     visible.forEach((r,k)=>{
       if(k%every===0 || k===visible.length-1)
         chart.append(svgEl('text',{x:x(k),y:H-19,'text-anchor':'middle'},String(r.year)+(r.partial?'*':'')));
-      const yy=y(r.completed,localMax);
-      const bar=svgEl('rect',{x:x(k)-width/2,y:yy,width,height:H-bottom-yy,fill:colors.local,opacity:r.partial?0.48:1,stroke:colors.local,'stroke-dasharray':r.partial?'4 3':'none'});
-      bar.append(svgEl('title',{},label(r)+' · Luleå: '+format.format(r.completed)+' färdigställda lägenheter'));
-      chart.append(bar);
+      const segments=activeType==='special'
+        ? specialTypes.map(t=>({label:t.label,color:t.color,value:r.components[t.key].completed}))
+        : [{label:typeNames[activeType],color:colors.local,value:r.completed}];
+      let cumulative=0;
+      for(const segment of segments){
+        const prev=cumulative;
+        cumulative+=segment.value;
+        if(!segment.value)continue;
+        const yy=y(cumulative,localMax);
+        const bar=svgEl('rect',{x:x(k)-width/2,y:yy,width,height:y(prev,localMax)-yy,fill:segment.color,opacity:r.partial?0.48:1,stroke:segment.color,'stroke-dasharray':r.partial?'4 3':'none'});
+        bar.append(svgEl('title',{},label(r)+' · Luleå: '+segment.label+': '+format.format(segment.value)+' · Totalt: '+format.format(r.completed)));
+        chart.append(bar);
+      }
+      if(r.completed===0){
+        const zero=svgEl('line',{x1:x(k)-width/2,x2:x(k)+width/2,y1:H-bottom,y2:H-bottom,stroke:colors.local,'stroke-width':2,opacity:r.partial?0.48:1});
+        zero.append(svgEl('title',{},label(r)+' · Luleå: 0 färdigställda lägenheter'));
+        chart.append(zero);
+      }
     });
     if(hasNational){
       const solid=visible.map((r,k)=>r.partial?null:x(k)+','+y(r.national_completed,nationalMax)).filter(Boolean);
@@ -94,7 +109,8 @@
       }
       visible.forEach((r,k)=>{
         const marker=svgEl('circle',{cx:x(k),cy:y(r.national_completed,nationalMax),r:r.partial?5.5:3.5,fill:r.partial?'white':colors.national,stroke:colors.national,'stroke-width':r.partial?2.5:1});
-        marker.append(svgEl('title',{},label(r)+' · Riket: '+format.format(r.national_completed)+' färdigställda lägenheter'));
+        const breakdown=activeType==='special'?' · '+specialTypes.map(t=>t.label+': '+format.format(r.components[t.key].national_completed)).join(' · '):'';
+        marker.append(svgEl('title',{},label(r)+' · Riket: '+format.format(r.national_completed)+' färdigställda lägenheter'+breakdown));
         chart.append(marker);
       });
     }
@@ -137,11 +153,47 @@
       r.partial!==(r.through_quarter!==4)||(i>0&&r.year!==values[i-1].year+1)||
       (r.partial&&i!==values.length-1));
   }
+  function updateLegendAndHeaders(type){
+    const legend=document.getElementById('housing-legend');
+    legend.replaceChildren();
+    function item(label, color, line=false){
+      const span=document.createElement('span');
+      if(color){
+        const swatch=document.createElement('i');
+        swatch.className=line?'housing-color housing-national':'housing-color housing-local';
+        if(!line)swatch.style.backgroundColor=color;
+        swatch.setAttribute('aria-hidden','true');
+        span.append(swatch);
+      }
+      span.append(document.createTextNode(label));
+      legend.append(span);
+    }
+    if(type==='special'){
+      for(const t of specialTypes)item('Luleå – '+t.label,t.color);
+      item('Riket – alla tre specialbostadstyper (höger axel)',colors.national,true);
+    }else{
+      item('Luleå (vänster axel)',colors.local);
+      item('Riket (höger axel)',colors.national,true);
+    }
+    item('Transparent stapel och streckad linje = delår');
+    const head=document.getElementById('housing-table-head');
+    head.replaceChildren();
+    const columns=type==='special'
+      ? ['År',...specialTypes.map(t=>'Luleå – '+t.label),'Luleå totalt','Riket totalt','Period']
+      : ['År','Luleå','Riket','Period'];
+    for(const text of columns){
+      const th=document.createElement('th');
+      th.scope='col';
+      th.textContent=text;
+      head.append(th);
+    }
+  }
   function showType(type){
     if(!series[type])return;
     const previousStart=yearSelect.value;
     activeType=type;
     rows=series[type];
+    updateLegendAndHeaders(type);
     const latest=rows.at(-1);
     typeButtons.forEach(button=>{
       button.disabled=!series[button.dataset.housingType];
@@ -150,7 +202,7 @@
     document.getElementById('housing-heading').textContent='Färdigställda lägenheter i Luleå – '+typeNames[type].toLocaleLowerCase('sv-SE');
     document.getElementById('housing-type-definition').textContent=typeNames[type];
     chart.setAttribute('aria-label','Färdigställda lägenheter i Luleå och riket – '+typeNames[type]);
-    status.textContent='Senaste period: '+label(latest)+'. Luleå: '+format.format(latest.completed)+' färdigställda lägenheter. Riket: '+format.format(latest.national_completed)+'.'+(!series.multi||!series.small?' Uppdelning efter hustyp är ännu inte inläst.':'');
+    status.textContent='Senaste period: '+label(latest)+'. Luleå: '+format.format(latest.completed)+' färdigställda lägenheter. Riket: '+format.format(latest.national_completed)+'.'+(!series.multi||!series.small?' Uppdelning efter hustyp är ännu inte inläst.':!series.special?' Specialbostädernas delserier är ännu inte inlästa.':'');
     const note=document.getElementById('housing-partial-note');
     note.textContent=latest.partial
       ? '* '+latest.year+' omfattar bara K1–K'+latest.through_quarter+' (hittills i år), inte ett helår. Transparent stapel och streckad linje markerar delåret. Värdena är inte uppräknade till helår och ska inte jämföras rakt av med föregående helår.'
@@ -163,7 +215,7 @@
     target.replaceChildren();
     [...rows].reverse().forEach(r=>{
       const tr=document.createElement('tr');
-      [String(r.year),format.format(r.completed),format.format(r.national_completed),r.partial?'Hittills i år (K1–K'+r.through_quarter+')':'Helår (K1–K4)'].forEach(value=>{
+      [String(r.year),...(type==='special'?specialTypes.map(t=>format.format(r.components[t.key].completed)):[]),format.format(r.completed),format.format(r.national_completed),r.partial?'Hittills i år (K1–K'+r.through_quarter+')':'Helår (K1–K4)'].forEach(value=>{
         const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
       });
       target.append(tr);
@@ -186,6 +238,17 @@
           if(!validRows(values)||periods(values)!==periods(json.data)||json.building_types?.[type]?.label!==typeNames[type])
             throw Error('Ogiltig eller ofullständig hustypsserie: '+type);
           series[type]=values;
+        }
+        const special=json.series.special;
+        if(special){
+          if(!validRows(special)||periods(special)!==periods(json.data)||!specialTypes.every(t=>json.building_types?.[t.key]?.label===t.label)||
+             special.some(r=>!specialTypes.every(t=>{
+               const c=r.components?.[t.key];
+               return c&&Number.isInteger(c.completed)&&c.completed>=0&&Number.isInteger(c.national_completed)&&c.national_completed>=c.completed;
+             })||specialTypes.reduce((sum,t)=>sum+r.components[t.key].completed,0)!==r.completed||
+             specialTypes.reduce((sum,t)=>sum+r.components[t.key].national_completed,0)!==r.national_completed))
+            throw Error('Ogiltig eller ofullständig serie för specialbostäder');
+          series.special=special;
         }
       }
       yearSelect.addEventListener('change',draw);
