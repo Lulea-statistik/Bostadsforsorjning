@@ -8,10 +8,10 @@
   const chart = document.getElementById('housing-chart');
   const yearSelect = document.getElementById('housing-start-year');
   const format = new Intl.NumberFormat('sv-SE');
-  const colors = { started: '#316c80', completed: '#b63d51' };
+  const colors = { local: '#b63d51', national: '#316c80' };
   let rows = [];
   let opener = null;
-  const indicatorName = 'Bostadsbyggande – påbörjade och färdigställda';
+  const indicatorName = 'Färdigställda lägenheter';
   const svgNS = 'http://www.w3.org/2000/svg';
 
   function svgEl(tag, attrs = {}, text) {
@@ -26,7 +26,7 @@
   function latestText() {
     const last = rows.at(-1);
     if (!last) return 'Ej inläst';
-    return 'Påbörjade ' + format.format(last.started) + ' / färdigställda ' + format.format(last.completed)
+    return format.format(last.completed) + ' färdigställda'
       + ' (' + last.year + (last.partial ? ', K1–K' + last.through_quarter + ', hittills' : '') + ')';
   }
   function decorate() {
@@ -49,44 +49,52 @@
     const visible = rows.filter(r => r.year >= Number(yearSelect.value));
     chart.replaceChildren();
     if (visible.length === 0) return;
-    const W=900,H=340,left=70,right=30,top=30,bottom=55;
-    const maxValue = Math.max(100, ...visible.flatMap(r => [r.started,r.completed]));
-    const bound = Math.ceil(maxValue/100)*100;
-    const x = i => left + (visible.length===1 ? (W-left-right)/2 : i*(W-left-right)/(visible.length-1));
-    const y = value => H-bottom-value/bound*(H-top-bottom);
-    const tick = bound/4;
-    for(let i=0;i<=4;i++){
-      const value = i*tick;
-      const yy=y(value);
-      chart.append(svgEl('line',{x1:left,y1:yy,x2:W-right,y2:yy,stroke:'#d7dee6','stroke-dasharray':i===0?'none':'3 5'}));
-      chart.append(svgEl('text',{x:left-10,y:yy+4,'text-anchor':'end'},format.format(Math.round(value))));
+    const W=900,H=340,left=78,right=88,top=43,bottom=52;
+    const plotW=W-left-right, plotH=H-top-bottom;
+    const hasNational=visible.every(r=>Number.isInteger(r.national_completed));
+    // Both axes start at zero. Independent rounded maxima; no normalization.
+    const axisBound=(max,minimum)=>{
+      const step=Math.pow(10,Math.floor(Math.log10(Math.max(minimum,max)/4)));
+      const tick=[1,2,2.5,5,10].map(v=>v*step).find(v=>v*4>=Math.max(minimum,max));
+      return tick*4;
+    };
+    const localMax=axisBound(Math.max(...visible.map(r=>r.completed)),100);
+    const nationalMax=hasNational?axisBound(Math.max(...visible.map(r=>r.national_completed)),1000):1;
+    const x=i=>left+(i+0.5)*plotW/visible.length;
+    const y=(value,max)=>H-bottom-value/max*plotH;
+    const width=Math.min(48,plotW/visible.length*0.62);
+    chart.append(svgEl('text',{x:left,y:20,'text-anchor':'start','font-weight':'bold'},'Luleå · antal'));
+    if(hasNational)chart.append(svgEl('text',{x:W-right,y:20,'text-anchor':'end','font-weight':'bold'},'Riket · antal'));
+    for(let k=0;k<=4;k++){
+      const yy=y(k/4,1);
+      chart.append(svgEl('line',{x1:left,y1:yy,x2:W-right,y2:yy,stroke:'#d7dee6','stroke-dasharray':k===0?'none':'3 5'}));
+      chart.append(svgEl('text',{x:left-10,y:yy+4,'text-anchor':'end'},format.format(localMax*k/4)));
+      if(hasNational)chart.append(svgEl('text',{x:W-right+10,y:yy+4,'text-anchor':'start'},format.format(nationalMax*k/4)));
     }
-    const every = Math.max(1,Math.ceil(visible.length/10));
-    visible.forEach((item,i) => {
-      if(i%every===0 || i===visible.length-1) {
-        chart.append(svgEl('text',{x:x(i),y:H-19,'text-anchor':'middle'},String(item.year)+(item.partial?'*':'')));
-      }
+    const every=Math.max(1,Math.ceil(visible.length/10));
+    visible.forEach((r,k)=>{
+      if(k%every===0 || k===visible.length-1)
+        chart.append(svgEl('text',{x:x(k),y:H-19,'text-anchor':'middle'},String(r.year)+(r.partial?'*':'')));
+      const yy=y(r.completed,localMax);
+      const bar=svgEl('rect',{x:x(k)-width/2,y:yy,width,height:H-bottom-yy,fill:colors.local,opacity:r.partial?0.48:1,stroke:colors.local,'stroke-dasharray':r.partial?'4 3':'none'});
+      bar.append(svgEl('title',{},label(r)+' · Luleå: '+format.format(r.completed)+' färdigställda lägenheter'));
+      chart.append(bar);
     });
-    for(const metric of ['started','completed']){
-      let solid = [];
-      visible.forEach((r,i)=>{
-        if(r.partial)return;
-        solid.push(x(i)+','+y(r[metric]));
-      });
-      // Complete years only: do not present incomplete year as a full-year line.
-      if(solid.length > 1)chart.append(svgEl('polyline',{points:solid.join(' '),fill:'none',stroke:colors[metric],'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
-      const last = visible.at(-1);
+    if(hasNational){
+      const solid=visible.map((r,k)=>r.partial?null:x(k)+','+y(r.national_completed,nationalMax)).filter(Boolean);
+      if(solid.length>1)chart.append(svgEl('polyline',{points:solid.join(' '),fill:'none',stroke:colors.national,'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
+      const last=visible.at(-1);
       if(last.partial && visible.length>1){
-        const previous=visible.at(-2);
-        chart.append(svgEl('line',{x1:x(visible.length-2),y1:y(previous[metric]),x2:x(visible.length-1),y2:y(last[metric]),stroke:colors[metric],'stroke-width':2.5,'stroke-dasharray':'6 6'}));
+        const k=visible.length-1,previous=visible[k-1];
+        chart.append(svgEl('line',{x1:x(k-1),y1:y(previous.national_completed,nationalMax),x2:x(k),y2:y(last.national_completed,nationalMax),stroke:colors.national,'stroke-width':2.5,'stroke-dasharray':'6 6'}));
       }
-      visible.forEach((r,i)=>{
-        const marker=svgEl('circle',{cx:x(i),cy:y(r[metric]),r:r.partial?6:3.5,fill:r.partial?'white':colors[metric],stroke:colors[metric],'stroke-width':r.partial?3:1});
-        marker.append(svgEl('title',{},label(r)+': '+format.format(r[metric])+' '+(metric==='started'?'påbörjade':'färdigställda')+' lägenheter'));
+      visible.forEach((r,k)=>{
+        const marker=svgEl('circle',{cx:x(k),cy:y(r.national_completed,nationalMax),r:r.partial?5.5:3.5,fill:r.partial?'white':colors.national,stroke:colors.national,'stroke-width':r.partial?2.5:1});
+        marker.append(svgEl('title',{},label(r)+' · Riket: '+format.format(r.national_completed)+' färdigställda lägenheter'));
         chart.append(marker);
       });
     }
-    chart.prepend(svgEl('title',{},'Påbörjade och färdigställda lägenheter per år i Luleå. Streckad sista sträcka och ring markerar ofullständigt sista år.'));
+    chart.prepend(svgEl('title',{},'Färdigställda lägenheter i Luleå (staplar) och riket (linje, separat högeraxel). Delår markeras separat.'));
   }
   function updateVisibility() {
     tbody.querySelectorAll('[data-indicator-detail="housing"] .indicator-open')
@@ -127,10 +135,12 @@
       if(!values.length || values.some((r,i)=>!Number.isInteger(r.year)||!Number.isInteger(r.started)||!Number.isInteger(r.completed) || r.started<0 || r.completed<0 || !Number.isInteger(r.through_quarter) || r.through_quarter<1 || r.through_quarter>4 || r.partial!==(r.through_quarter!==4) || (i>0 && r.year<=values[i-1].year) || (r.partial&&i!==values.length-1)))throw Error('Ogiltig årstidsserie');
       rows=values;
       const latest=rows.at(-1);
-      status.textContent='Senaste period: '+label(latest)+'. Påbörjade: '+format.format(latest.started)+'; färdigställda: '+format.format(latest.completed)+' lägenheter.';
+      const nationalReady=rows.every(r=>Number.isInteger(r.national_completed)&&r.national_completed>=r.completed);
+      if(!nationalReady) rows=rows.map(({national_completed,...r})=>r);
+      status.textContent='Senaste period: '+label(latest)+'. Luleå: '+format.format(latest.completed)+' färdigställda lägenheter. '+(nationalReady?'Riket: '+format.format(latest.national_completed)+'.':'Rikets serie är ännu inte inläst och visas inte.');
       const note=document.getElementById('housing-partial-note');
       note.textContent=latest.partial
-        ? '* '+latest.year+' omfattar bara K1–K'+latest.through_quarter+' (hittills i år), inte ett helår. Sista punkten och linjesträckan är särskilt markerade och ska inte jämföras rakt av med föregående helår.'
+        ? '* '+latest.year+' omfattar bara K1–K'+latest.through_quarter+' (hittills i år), inte ett helår. Transparent stapel och streckad linje markerar delåret. Värdena är inte uppräknade till helår och ska inte jämföras rakt av med föregående helår.'
         : 'Samtliga år är fullständiga kalenderår (K1–K4).';
       const starts=[rows[0].year,2010,2015,2020,2025].filter((y,i,all)=>y<=latest.year && all.indexOf(y)===i && y>=rows[0].year);
       starts.forEach(year=>{const option=document.createElement('option');option.value=String(year);option.textContent=String(year);yearSelect.append(option)});
@@ -139,7 +149,7 @@
       const target=document.getElementById('housing-rows');
       [...rows].reverse().forEach(r=>{
         const tr=document.createElement('tr');
-        [String(r.year),format.format(r.started),format.format(r.completed),r.partial?'Hittills i år (K1–K'+r.through_quarter+')':'Helår (K1–K4)'].forEach(value=>{
+        [String(r.year),format.format(r.completed),Number.isInteger(r.national_completed)?format.format(r.national_completed):'Ej inläst',r.partial?'Hittills i år (K1–K'+r.through_quarter+')':'Helår (K1–K4)'].forEach(value=>{
           const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
         });
         target.append(tr);

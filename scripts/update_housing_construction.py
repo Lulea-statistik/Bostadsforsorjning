@@ -39,7 +39,7 @@ def select_total(variable):
         return None
     raise ValueError(f"No unique all-building-types total: {list(zip(variable['values'], variable['valueTexts']))}")
 
-def convert(metadata, result):
+def convert(metadata, result, region="2580"):
     variables = {v["code"]: v for v in metadata["variables"]}
     if not {"Region", "Tid", "ContentsCode"}.issubset(variables):
         raise ValueError("Missing required SCB metadata dimensions")
@@ -53,7 +53,7 @@ def convert(metadata, result):
     dimensions = [c for c in columns if c.get("type") in ("d", "t")]
     measures = [c for c in columns if c.get("type") == "c"]
     codes = [c["code"] for c in dimensions]
-    if codes.count("Region") != 1 or codes.count("Tid") != 1 or len(codes) != len(set(codes)):
+    if (region is not None and codes.count("Region") != 1) or codes.count("Region") > 1 or codes.count("Tid") != 1 or len(codes) != len(set(codes)):
         raise ValueError(f"Unexpected SCB dimensions {codes}")
     if len(measures) != 2:
         raise ValueError(f"Expected two measure columns, found {measures}")
@@ -73,11 +73,11 @@ def convert(metadata, result):
     if any(c not in ("Region", "Tid", building_code) for c in codes):
         raise ValueError(f"Unexpected unaggregated housing dimension: {codes}")
     time_index = codes.index("Tid")
-    region_index = codes.index("Region")
+    region_index = codes.index("Region") if "Region" in codes else None
     totals = defaultdict(dict)
     for row in result["data"]:
         keys = row["key"]
-        if len(keys) != len(codes) or keys[region_index] != "2580":
+        if len(keys) != len(codes) or (region is not None and keys[region_index] != region) or (region is None and region_index is not None and keys[region_index].casefold() not in ("00", "0", "tot", "total", "totalt", "riket")):
             raise ValueError(f"Wrong municipality/dimension keys: {keys}")
         if building_code in codes:
             if selected_type is None or keys[codes.index(building_code)] != selected_type:
@@ -122,6 +122,30 @@ def aggregate(quarter_data):
         raise ValueError("No complete annual data")
     return output
 
+def national_region(variable):
+    matches = [code for code, label in zip(variable["values"], variable["valueTexts"])
+               if " ".join(label.casefold().split()) in ("riket", "hela riket", "sverige", "00 riket", "00 hela riket", "totalt")]
+    if len(matches) == 1:
+        return matches[0]
+    if not matches and variable.get("elimination") is True:
+        return None  # PxWeb aggregate over the eliminated region dimension.
+    raise ValueError("No unique national region or metadata-supported region elimination")
+
+def combine_regions(local, national):
+    if set(local) != set(national):
+        raise ValueError("Lulea and national quarter coverage differs")
+    for quarter in local:
+        if national[quarter]["completed"] < local[quarter]["completed"]:
+            raise ValueError(f"National completions below Lulea in {quarter}")
+    national_by_year = {r["year"]: r for r in aggregate(national)}
+    rows = aggregate(local)
+    for row in rows:
+        other = national_by_year[row["year"]]
+        if row["through_quarter"] != other["through_quarter"]:
+            raise ValueError("Different quarterly coverage")
+        row["national_completed"] = other["completed"]
+    return rows
+
 def main():
     meta = request()
     variables = {v["code"]: v for v in meta["variables"]}
@@ -152,11 +176,19 @@ def main():
         else:
             raise ValueError(f"Unrecognized mandatory SCB dimension: {variable['code']}")
     result = request({"query": query, "response": {"format": "json"}})
-    data = aggregate(convert(meta, result))
+    local = convert(meta, result)
+    national_code = national_region(variables["Region"])
+    national_query = [item for item in query if item["code"] != "Region"]
+    if national_code is not None:
+        national_query.insert(0, {"code": "Region", "selection": {"filter": "item", "values": [national_code]}})
+    national_result = request({"query": national_query, "response": {"format": "json"}})
+    national = convert(meta, national_result, region=national_code)
+    data = combine_regions(local, national)
     payload = {"municipality": "2580", "name": "Luleå", "source_url": API,
                "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "measure_labels": MEASURES,
-               "method_note": "Fyra kvartal summeras för helår. Senaste året visas också när färre än fyra kvartal finns, märkt 'hittills i år'. Det värdet är inte jämförbart med helår och visas med streckad sista linjesträcka.",
+               "measure_labels": MEASURES, "national_name": "Riket",
+               "national_region": national_code,
+               "method_note": "Fyra kvartal summeras för helår. Senaste året visas också när färre än fyra kvartal finns, märkt 'hittills i år'. Luleå och riket har samma kvartalstäckning. Delår visas utan uppräkning; streckad linje och transparent stapel.",
                "data": data}
     DEST.parent.mkdir(parents=True, exist_ok=True)
     DEST.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

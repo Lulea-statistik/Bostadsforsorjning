@@ -1,6 +1,16 @@
 name: Uppdatera bostadsbyggande fran SCB
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/update_housing_construction.py
+      - tests/test_housing_construction_import.py
+      - .github/workflows/update-housing-construction.yml
+  push:
+    branches: [main]
+    paths:
+      - scripts/update_housing_construction.py
+      - .github/workflows/update-housing-construction.yml
   schedule:
     - cron: "45 8 * * 2"
 permissions:
@@ -21,6 +31,7 @@ jobs:
       - name: Hamta och kontrollera SCB-data
         run: python scripts/update_housing_construction.py
       - name: Publicera vid forandring
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

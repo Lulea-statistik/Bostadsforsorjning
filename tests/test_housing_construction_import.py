@@ -54,6 +54,31 @@ class HousingTests(unittest.TestCase):
         values=h.aggregate(h.convert(self.meta,self.result))
         self.assertEqual(values[0]["started"],100)
 
+    def test_national_region_from_metadata(self):
+        self.assertEqual(h.national_region({"values":["00","2580"],"valueTexts":["Riket","Luleå"]}), "00")
+        self.assertIsNone(h.national_region({"values":["2580"],"valueTexts":["Luleå"],"elimination":True}))
+        with self.assertRaisesRegex(ValueError, "No unique national"):
+            h.national_region(self.meta["variables"][0])
+
+    def test_matched_national_quarters_and_partial_year(self):
+        local = h.convert(self.meta,self.result)
+        national = {k: {"started": v["started"]*100, "completed": v["completed"]*100} for k,v in local.items()}
+        rows = h.combine_regions(local,national)
+        self.assertEqual(rows[0]["national_completed"],20000)
+        self.assertEqual(rows[-1]["national_completed"],3000)
+        self.assertTrue(rows[-1]["partial"])
+        del national["2026K1"]
+        with self.assertRaisesRegex(ValueError,"coverage differs"):
+            h.combine_regions(local,national)
+
+    def test_national_eliminated_region(self):
+        import copy
+        response = copy.deepcopy(self.result)
+        response["columns"].pop(0)
+        for row in response["data"]:
+            row["key"].pop(0)
+        self.assertEqual(h.convert(self.meta,response,region=None)["2025K1"]["completed"],20)
+
     def test_total_hustyp_is_not_summed_from_subgroups(self):
         self.assertEqual(h.select_total(self.meta["variables"][1]),"TOT")
         self.meta["variables"][1]["valueTexts"]=["Småhus","Flerbostadshus"]
