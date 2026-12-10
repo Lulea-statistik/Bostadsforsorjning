@@ -9,8 +9,52 @@
   function selectedStart(value, latest){
     return value==='last10'?latest-9:Number(value);
   }
+  const specialTypes=[{key:'special_other',label:'Övriga specialbostäder',color:'#b63d51'},{key:'special_student',label:'Studentbostäder',color:'#6d5493'},{key:'special_elderly',label:'Specialbostäder för äldre och funktionshindrade',color:'#d99b26'}];
+  const typeNames={multi:'Flerbostadshus exklusive specialbostäder',small:'Småhus',special:'Specialbostäder',total:'Samtliga hustyper',...Object.fromEntries(specialTypes.map(t=>[t.key,t.label]))};
+  function localColor(type){
+    return specialTypes.find(t=>t.key===type)?.color??'#b63d51';
+  }
+  function validRows(values){
+    return Array.isArray(values) && values.length>0 && !values.some((r,i)=>
+      !Number.isInteger(r.year)||!Number.isInteger(r.completed)||r.completed<0||
+      !Number.isInteger(r.national_completed)||r.national_completed<r.completed||
+      !Number.isInteger(r.through_quarter)||r.through_quarter<1||r.through_quarter>4||
+      r.partial!==(r.through_quarter!==4)||(i>0&&r.year!==values[i-1].year+1)||
+      (r.partial&&i!==values.length-1));
+  }
+  function loadSeries(json){
+    if(json.municipality!=='2580'||!validRows(json.data))throw Error('Fel dataformat eller kommun');
+    const result={total:json.data};
+    if(!json.series)return result;
+    const periods=values=>values.map(r=>r.year+':'+r.through_quarter).join(',');
+    const samePeriods=values=>validRows(values)&&periods(values)===periods(json.data);
+    for(const type of ['multi','small']){
+      const values=json.series[type];
+      if(!samePeriods(values)||json.building_types?.[type]?.label!==typeNames[type])
+        throw Error('Ogiltig eller ofullständig hustypsserie: '+type);
+      result[type]=values;
+    }
+    const special=json.series.special;
+    if(special){
+      if(!samePeriods(special)||!specialTypes.every(t=>json.building_types?.[t.key]?.label===t.label)||
+         special.some(r=>!specialTypes.every(t=>{
+           const c=r.components?.[t.key];
+           return c&&Number.isInteger(c.completed)&&c.completed>=0&&Number.isInteger(c.national_completed)&&c.national_completed>=c.completed;
+         })||specialTypes.reduce((sum,t)=>sum+r.components[t.key].completed,0)!==r.completed||
+         specialTypes.reduce((sum,t)=>sum+r.components[t.key].national_completed,0)!==r.national_completed))
+        throw Error('Ogiltig eller ofullständig serie för specialbostäder');
+      result.special=special;
+      for(const t of specialTypes){
+        const values=json.series[t.key];
+        if(!samePeriods(values)||values.some((r,i)=>r.completed!==special[i].components[t.key].completed||r.national_completed!==special[i].components[t.key].national_completed))
+          throw Error('Ogiltig eller ofullständig delserie för specialbostäder: '+t.key);
+        result[t.key]=values;
+      }
+    }
+    return result;
+  }
   if(typeof module!=='undefined'&&module.exports){
-    module.exports={yearOptions,selectedStart};
+    module.exports={yearOptions,selectedStart,loadSeries,localColor};
     return;
   }
   const tbody = document.getElementById('indicators');
@@ -25,8 +69,7 @@
   let rows = [];
   let activeType = 'total';
   let series = {};
-  const typeNames = {multi:'Flerbostadshus exklusive specialbostäder',small:'Småhus',special:'Specialbostäder',total:'Samtliga hustyper'};
-  const specialTypes=[{key:'special_other',label:'Övriga specialbostäder',color:'#b63d51'},{key:'special_student',label:'Studentbostäder',color:'#6d5493'},{key:'special_elderly',label:'Specialbostäder för äldre och funktionshindrade',color:'#d99b26'}];
+
   const typeButtons = [...detail.querySelectorAll('[data-housing-type]')];
   let opener = null;
   const indicatorName = 'Färdigställda lägenheter';
@@ -85,7 +128,7 @@
     const width=Math.min(48,plotW/visible.length*0.62);
     // Legend is part of the SVG, above the plotting area, never over the data.
     const legendText=(x,y,text,attrs={})=>chart.append(svgEl('text',{x,y,...attrs},text));
-    if(!isSpecial)chart.append(svgEl('rect',{x:left,y:12,width:12,height:12,fill:colors.local}));
+    if(!isSpecial)chart.append(svgEl('rect',{x:left,y:12,width:12,height:12,fill:localColor(activeType)}));
     legendText(isSpecial?left:left+19,22,'Luleå (vänster axel)',{'font-weight':'bold'});
     if(hasNational){
       chart.append(svgEl('line',{x1:W-right-142,y1:18,x2:W-right-122,y2:18,stroke:colors.national,'stroke-width':3}));
@@ -112,7 +155,7 @@
         chart.append(svgEl('text',{x:x(k),y:H-19,'text-anchor':'middle'},String(r.year)+(r.partial?'*':'')));
       const segments=activeType==='special'
         ? specialTypes.map(t=>({label:t.label,color:t.color,value:r.components[t.key].completed}))
-        : [{label:typeNames[activeType],color:colors.local,value:r.completed}];
+        : [{label:typeNames[activeType],color:localColor(activeType),value:r.completed}];
       let cumulative=0;
       for(const segment of segments){
         const prev=cumulative;
@@ -124,7 +167,7 @@
         chart.append(bar);
       }
       if(r.completed===0){
-        const zero=svgEl('line',{x1:x(k)-width/2,x2:x(k)+width/2,y1:H-bottom,y2:H-bottom,stroke:colors.local,'stroke-width':2,opacity:r.partial?0.48:1});
+        const zero=svgEl('line',{x1:x(k)-width/2,x2:x(k)+width/2,y1:H-bottom,y2:H-bottom,stroke:localColor(activeType),'stroke-width':2,opacity:r.partial?0.48:1});
         zero.append(svgEl('title',{},label(r)+' · Luleå: 0 färdigställda lägenheter'));
         chart.append(zero);
       }
@@ -175,14 +218,6 @@
   new MutationObserver(decorate).observe(tbody,{childList:true});
   decorate();
 
-  function validRows(values){
-    return Array.isArray(values) && values.length>0 && !values.some((r,i)=>
-      !Number.isInteger(r.year)||!Number.isInteger(r.completed)||r.completed<0||
-      !Number.isInteger(r.national_completed)||r.national_completed<r.completed||
-      !Number.isInteger(r.through_quarter)||r.through_quarter<1||r.through_quarter>4||
-      r.partial!==(r.through_quarter!==4)||(i>0&&r.year!==values[i-1].year+1)||
-      (r.partial&&i!==values.length-1));
-  }
   function updateLegendAndHeaders(type){
     const head=document.getElementById('housing-table-head');
     head.replaceChildren();
@@ -237,28 +272,7 @@
       const response=await fetch('data/housing_construction.json',{cache:'no-cache'});
       if(!response.ok)throw Error('SCB-data har ännu inte importerats');
       const json=await response.json();
-      if(json.municipality!=='2580'||!validRows(json.data))throw Error('Fel dataformat eller kommun');
-      series={total:json.data};
-      if(json.series){
-        const periods=values=>values.map(r=>r.year+':'+r.through_quarter).join(',');
-        for(const type of ['multi','small']){
-          const values=json.series[type];
-          if(!validRows(values)||periods(values)!==periods(json.data)||json.building_types?.[type]?.label!==typeNames[type])
-            throw Error('Ogiltig eller ofullständig hustypsserie: '+type);
-          series[type]=values;
-        }
-        const special=json.series.special;
-        if(special){
-          if(!validRows(special)||periods(special)!==periods(json.data)||!specialTypes.every(t=>json.building_types?.[t.key]?.label===t.label)||
-             special.some(r=>!specialTypes.every(t=>{
-               const c=r.components?.[t.key];
-               return c&&Number.isInteger(c.completed)&&c.completed>=0&&Number.isInteger(c.national_completed)&&c.national_completed>=c.completed;
-             })||specialTypes.reduce((sum,t)=>sum+r.components[t.key].completed,0)!==r.completed||
-             specialTypes.reduce((sum,t)=>sum+r.components[t.key].national_completed,0)!==r.national_completed))
-            throw Error('Ogiltig eller ofullständig serie för specialbostäder');
-          series.special=special;
-        }
-      }
+      series=loadSeries(json);
       yearSelect.addEventListener('change',draw);
       typeButtons.forEach(button=>button.addEventListener('click',()=>showType(button.dataset.housingType)));
       showType(series.multi?'multi':'total');
