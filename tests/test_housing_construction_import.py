@@ -79,6 +79,20 @@ class HousingTests(unittest.TestCase):
             row["key"].pop(0)
         self.assertEqual(h.convert(self.meta,response,region=None)["2025K1"]["completed"],20)
 
+    def test_building_types_use_exact_metadata_labels(self):
+        variable = {"values":["T","A","B","C"],"valueTexts":["Totalt","Småhus","Flerbostadshus exklusive specialbostäder","Specialbostäder"]}
+        self.assertEqual(h.building_types(variable), {"total":"T","small":"A","multi":"B"})
+        variable["valueTexts"][2] = "Flerbostadshus inklusive specialbostäder"
+        with self.assertRaisesRegex(ValueError, "No unique SCB building type"):
+            h.building_types(variable)
+
+    def test_selected_building_type_is_checked(self):
+        for row in self.result["data"]:
+            row["key"][1] = "SM"
+        self.assertEqual(h.convert(self.meta,self.result,building_type="SM")["2025K1"]["completed"],20)
+        with self.assertRaisesRegex(ValueError,"Unexpected building type"):
+            h.convert(self.meta,self.result,building_type="TOT")
+
     def test_total_hustyp_is_not_summed_from_subgroups(self):
         self.assertEqual(h.select_total(self.meta["variables"][1]),"TOT")
         self.meta["variables"][1]["valueTexts"]=["Småhus","Flerbostadshus"]

@@ -10,6 +10,10 @@
   const format = new Intl.NumberFormat('sv-SE');
   const colors = { local: '#b63d51', national: '#316c80' };
   let rows = [];
+  let activeType = 'total';
+  let series = {};
+  const typeNames = {multi:'Flerbostadshus exklusive specialbostäder',small:'Småhus',total:'Samtliga hustyper'};
+  const typeButtons = [...detail.querySelectorAll('[data-housing-type]')];
   let opener = null;
   const indicatorName = 'Färdigställda lägenheter';
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -26,7 +30,7 @@
   function latestText() {
     const last = rows.at(-1);
     if (!last) return 'Ej inläst';
-    return format.format(last.completed) + ' färdigställda'
+    return format.format(last.completed) + ' färdigställda · ' + typeNames[activeType]
       + ' (' + last.year + (last.partial ? ', K1–K' + last.through_quarter + ', hittills' : '') + ')';
   }
   function decorate() {
@@ -94,7 +98,7 @@
         chart.append(marker);
       });
     }
-    chart.prepend(svgEl('title',{},'Färdigställda lägenheter i Luleå (staplar) och riket (linje, separat högeraxel). Delår markeras separat.'));
+    chart.prepend(svgEl('title',{},'Färdigställda lägenheter i Luleå (staplar) och riket (linje, separat högeraxel) · '+typeNames[activeType]+'. Delår markeras separat.'));
   }
   function updateVisibility() {
     tbody.querySelectorAll('[data-indicator-detail="housing"] .indicator-open')
@@ -125,38 +129,68 @@
   new MutationObserver(decorate).observe(tbody,{childList:true});
   decorate();
 
+  function validRows(values){
+    return Array.isArray(values) && values.length>0 && !values.some((r,i)=>
+      !Number.isInteger(r.year)||!Number.isInteger(r.completed)||r.completed<0||
+      !Number.isInteger(r.national_completed)||r.national_completed<r.completed||
+      !Number.isInteger(r.through_quarter)||r.through_quarter<1||r.through_quarter>4||
+      r.partial!==(r.through_quarter!==4)||(i>0&&r.year!==values[i-1].year+1)||
+      (r.partial&&i!==values.length-1));
+  }
+  function showType(type){
+    if(!series[type])return;
+    const previousStart=yearSelect.value;
+    activeType=type;
+    rows=series[type];
+    const latest=rows.at(-1);
+    typeButtons.forEach(button=>{
+      button.disabled=!series[button.dataset.housingType];
+      button.setAttribute('aria-pressed',String(button.dataset.housingType===type));
+    });
+    document.getElementById('housing-heading').textContent='Färdigställda lägenheter i Luleå – '+typeNames[type].toLocaleLowerCase('sv-SE');
+    document.getElementById('housing-type-definition').textContent=typeNames[type];
+    chart.setAttribute('aria-label','Färdigställda lägenheter i Luleå och riket – '+typeNames[type]);
+    status.textContent='Senaste period: '+label(latest)+'. Luleå: '+format.format(latest.completed)+' färdigställda lägenheter. Riket: '+format.format(latest.national_completed)+'.'+(!series.multi||!series.small?' Uppdelning efter hustyp är ännu inte inläst.':'');
+    const note=document.getElementById('housing-partial-note');
+    note.textContent=latest.partial
+      ? '* '+latest.year+' omfattar bara K1–K'+latest.through_quarter+' (hittills i år), inte ett helår. Transparent stapel och streckad linje markerar delåret. Värdena är inte uppräknade till helår och ska inte jämföras rakt av med föregående helår.'
+      : 'Samtliga år är fullständiga kalenderår (K1–K4).';
+    const starts=[rows[0].year,2010,2015,2020,2025].filter((y,i,all)=>y<=latest.year&&all.indexOf(y)===i&&y>=rows[0].year);
+    yearSelect.replaceChildren();
+    starts.forEach(year=>{const option=document.createElement('option');option.value=String(year);option.textContent=String(year);yearSelect.append(option)});
+    yearSelect.value=starts.includes(Number(previousStart))?previousStart:String(starts.find(x=>x===2010)??starts[0]);
+    const target=document.getElementById('housing-rows');
+    target.replaceChildren();
+    [...rows].reverse().forEach(r=>{
+      const tr=document.createElement('tr');
+      [String(r.year),format.format(r.completed),format.format(r.national_completed),r.partial?'Hittills i år (K1–K'+r.through_quarter+')':'Helår (K1–K4)'].forEach(value=>{
+        const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
+      });
+      target.append(tr);
+    });
+    document.getElementById('housing-data-area').hidden=false;
+    draw();
+    decorate();
+  }
   async function init(){
     try{
       const response=await fetch('data/housing_construction.json',{cache:'no-cache'});
       if(!response.ok)throw Error('SCB-data har ännu inte importerats');
       const json=await response.json();
-      if(json.municipality!=='2580' || !Array.isArray(json.data))throw Error('Fel dataformat eller kommun');
-      const values=json.data;
-      if(!values.length || values.some((r,i)=>!Number.isInteger(r.year)||!Number.isInteger(r.started)||!Number.isInteger(r.completed) || r.started<0 || r.completed<0 || !Number.isInteger(r.through_quarter) || r.through_quarter<1 || r.through_quarter>4 || r.partial!==(r.through_quarter!==4) || (i>0 && r.year<=values[i-1].year) || (r.partial&&i!==values.length-1)))throw Error('Ogiltig årstidsserie');
-      rows=values;
-      const latest=rows.at(-1);
-      const nationalReady=rows.every(r=>Number.isInteger(r.national_completed)&&r.national_completed>=r.completed);
-      if(!nationalReady) rows=rows.map(({national_completed,...r})=>r);
-      status.textContent='Senaste period: '+label(latest)+'. Luleå: '+format.format(latest.completed)+' färdigställda lägenheter. '+(nationalReady?'Riket: '+format.format(latest.national_completed)+'.':'Rikets serie är ännu inte inläst och visas inte.');
-      const note=document.getElementById('housing-partial-note');
-      note.textContent=latest.partial
-        ? '* '+latest.year+' omfattar bara K1–K'+latest.through_quarter+' (hittills i år), inte ett helår. Transparent stapel och streckad linje markerar delåret. Värdena är inte uppräknade till helår och ska inte jämföras rakt av med föregående helår.'
-        : 'Samtliga år är fullständiga kalenderår (K1–K4).';
-      const starts=[rows[0].year,2010,2015,2020,2025].filter((y,i,all)=>y<=latest.year && all.indexOf(y)===i && y>=rows[0].year);
-      starts.forEach(year=>{const option=document.createElement('option');option.value=String(year);option.textContent=String(year);yearSelect.append(option)});
-      yearSelect.value=String(starts.find(x=>x===2010)??starts[0]);
+      if(json.municipality!=='2580'||!validRows(json.data))throw Error('Fel dataformat eller kommun');
+      series={total:json.data};
+      if(json.series){
+        const periods=values=>values.map(r=>r.year+':'+r.through_quarter).join(',');
+        for(const type of ['multi','small']){
+          const values=json.series[type];
+          if(!validRows(values)||periods(values)!==periods(json.data)||json.building_types?.[type]?.label!==typeNames[type])
+            throw Error('Ogiltig eller ofullständig hustypsserie: '+type);
+          series[type]=values;
+        }
+      }
       yearSelect.addEventListener('change',draw);
-      const target=document.getElementById('housing-rows');
-      [...rows].reverse().forEach(r=>{
-        const tr=document.createElement('tr');
-        [String(r.year),format.format(r.completed),Number.isInteger(r.national_completed)?format.format(r.national_completed):'Ej inläst',r.partial?'Hittills i år (K1–K'+r.through_quarter+')':'Helår (K1–K4)'].forEach(value=>{
-          const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
-        });
-        target.append(tr);
-      });
-      document.getElementById('housing-data-area').hidden=false;
-      draw();
-      decorate();
+      typeButtons.forEach(button=>button.addEventListener('click',()=>showType(button.dataset.housingType)));
+      showType(series.multi?'multi':'total');
     }catch(error){
       status.textContent='Bostadsstatistik kan ännu inte visas: '+error.message+'. Inga obekräftade värden visas.';
     }

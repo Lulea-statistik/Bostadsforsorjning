@@ -4,6 +4,9 @@ import json
 import pathlib
 import re
 import urllib.request
+import urllib.error
+import http.client
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -19,8 +22,17 @@ def request(payload=None):
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
-    with urllib.request.urlopen(urllib.request.Request(API, data=data, headers=headers), timeout=45) as response:
-        return json.load(response)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(API, data=data, headers=headers), timeout=45) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (urllib.error.URLError, http.client.RemoteDisconnected, TimeoutError, ConnectionError):
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
 
 def detect_measure(label):
     normalized = " ".join(label.casefold().split())
@@ -39,7 +51,26 @@ def select_total(variable):
         return None
     raise ValueError(f"No unique all-building-types total: {list(zip(variable['values'], variable['valueTexts']))}")
 
-def convert(metadata, result, region="2580"):
+BUILDING_LABELS = {
+    "multi": "Flerbostadshus exklusive specialbostäder",
+    "small": "Småhus",
+}
+
+def building_types(variable):
+    selections = {"total": select_total(variable)}
+    for key, label in BUILDING_LABELS.items():
+        matches = [code for code, name in zip(variable["values"], variable["valueTexts"])
+                   if " ".join(name.casefold().split()) == label.casefold()]
+        if len(matches) != 1:
+            raise ValueError(f"No unique SCB building type {label!r}: {list(zip(variable['values'], variable['valueTexts']))}")
+        selections[key] = matches[0]
+    if len(set(selections.values())) != len(selections):
+        raise ValueError("Duplicate SCB building type codes")
+    return selections
+
+_DEFAULT_TOTAL = object()
+
+def convert(metadata, result, region="2580", building_type=_DEFAULT_TOTAL):
     variables = {v["code"]: v for v in metadata["variables"]}
     if not {"Region", "Tid", "ContentsCode"}.issubset(variables):
         raise ValueError("Missing required SCB metadata dimensions")
@@ -69,7 +100,9 @@ def convert(metadata, result, region="2580"):
         raise ValueError("Missing/duplicate SCB measures")
     building_var = variables.get("Hustyp") or variables.get("hustyp")
     building_code = building_var["code"] if building_var else None
-    selected_type = select_total(building_var) if building_var else None
+    selected_type = (select_total(building_var) if building_var else None) if building_type is _DEFAULT_TOTAL else building_type
+    if selected_type is not None and building_code not in codes:
+        raise ValueError("Selected building type dimension missing")
     if any(c not in ("Region", "Tid", building_code) for c in codes):
         raise ValueError(f"Unexpected unaggregated housing dimension: {codes}")
     time_index = codes.index("Tid")
@@ -166,30 +199,47 @@ def main():
         {"code": "Tid", "selection": {"filter": "item", "values": variables["Tid"]["values"]}},
     ]
     remaining = [v for v in meta["variables"] if v["code"] not in required]
+    building_var = next((v for v in remaining if v["code"].casefold() == "hustyp"), None)
+    if building_var is None:
+        raise ValueError("SCB building type dimension missing")
+    selections = building_types(building_var)
     for variable in remaining:
-        if variable["code"].casefold() == "hustyp":
-            total = select_total(variable)
-            if total is not None:
-                query.append({"code": variable["code"], "selection": {"filter": "item", "values": [total]}})
-        elif variable.get("elimination") is True:
+        if variable is building_var or variable.get("elimination") is True:
             continue
-        else:
-            raise ValueError(f"Unrecognized mandatory SCB dimension: {variable['code']}")
-    result = request({"query": query, "response": {"format": "json"}})
-    local = convert(meta, result)
+        raise ValueError(f"Unrecognized mandatory SCB dimension: {variable['code']}")
     national_code = national_region(variables["Region"])
-    national_query = [item for item in query if item["code"] != "Region"]
-    if national_code is not None:
-        national_query.insert(0, {"code": "Region", "selection": {"filter": "item", "values": [national_code]}})
-    national_result = request({"query": national_query, "response": {"format": "json"}})
-    national = convert(meta, national_result, region=national_code)
-    data = combine_regions(local, national)
+    series = {}
+    quarter_series = {}
+    for key, code in selections.items():
+        local_query = list(query)
+        if code is not None:
+            local_query.append({"code": building_var["code"], "selection": {"filter": "item", "values": [code]}})
+        national_query = [item for item in local_query if item["code"] != "Region"]
+        if national_code is not None:
+            national_query.insert(0, {"code": "Region", "selection": {"filter": "item", "values": [national_code]}})
+        local = convert(meta, request({"query": local_query, "response": {"format": "json"}}), building_type=code)
+        national = convert(meta, request({"query": national_query, "response": {"format": "json"}}), region=national_code, building_type=code)
+        quarter_series[key] = (local, national)
+        series[key] = combine_regions(local, national)
+        print(f"Building type {key}: SCB code {code!r}, {len(series[key])} years, latest {series[key][-1]}")
+    for region_idx in (0, 1):
+        total, multi, small = (quarter_series[key][region_idx] for key in ("total", "multi", "small"))
+        if set(total) != set(multi) or set(total) != set(small):
+            raise ValueError("Building types have different quarter coverage")
+        if set(total) != set(variables["Tid"]["values"]):
+            raise ValueError("Incomplete metadata quarter coverage")
+        for quarter in total:
+            if multi[quarter]["completed"] + small[quarter]["completed"] > total[quarter]["completed"]:
+                raise ValueError(f"Building type subtotals exceed total: {quarter}")
+    data = series["total"]
     payload = {"municipality": "2580", "name": "Luleå", "source_url": API,
                "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                "measure_labels": MEASURES, "national_name": "Riket",
                "national_region": national_code,
                "method_note": "Fyra kvartal summeras för helår. Senaste året visas också när färre än fyra kvartal finns, märkt 'hittills i år'. Luleå och riket har samma kvartalstäckning. Delår visas utan uppräkning; streckad linje och transparent stapel.",
-               "data": data}
+               "data": data, "series": series,
+               "building_types": {key: {"code": code, "label": BUILDING_LABELS.get(key, "Samtliga hustyper")}
+                                  for key, code in selections.items()}}
     DEST.parent.mkdir(parents=True, exist_ok=True)
     DEST.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {len(data)} years. Latest {data[-1]}")
